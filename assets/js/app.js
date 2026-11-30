@@ -449,7 +449,8 @@ function showAdmin() {
 function setAuthMode(mode) {
   // Smoothly animate the card between the old and new form heights instead of jumping.
   const card = $(".auth-card");
-  const fromH = card && card.offsetParent ? card.getBoundingClientRect().height : 0;
+  const authZ = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--auth-z")) || 1;
+  const fromH = card && card.offsetParent ? card.getBoundingClientRect().height / authZ : 0;
   $$("[data-auth-mode]").forEach((b) => {
     const on = b.dataset.authMode === mode;
     b.classList.toggle("on", on);
@@ -473,7 +474,7 @@ function setAuthMode(mode) {
   const first = $("input", formEl);
   first?.focus({ preventScroll: true });
   if (card && fromH && !reduceMotion() && card.animate) {
-    const toH = card.getBoundingClientRect().height;
+    const toH = card.getBoundingClientRect().height / authZ;
     if (Math.abs(toH - fromH) > 2) {
       card.getAnimations().forEach((a) => a.cancel());
       card.classList.add("is-resizing");
@@ -2577,6 +2578,15 @@ function bindEvents() {
 }
 
 /* ------------------------------------------------------------------ boot */
+/* Scale the desktop sign-in page from its 1920x1080 design (about 1920x960 of browser viewport). */
+function fitAuthScale() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const z = w > 1060 ? Math.min(1, w / 1920, h / 960) : 1;
+  document.documentElement.style.setProperty("--auth-z", String(Math.max(0.55, +z.toFixed(3))));
+}
+fitAuthScale();
+window.addEventListener("resize", fitAuthScale);
+
 async function boot() {
   $$("[data-version]").forEach((el) => (el.textContent = `v${APP_VERSION}`));
   $("#year").textContent = new Date().getFullYear();
