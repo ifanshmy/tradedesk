@@ -18,7 +18,7 @@ export function createField(canvas) {
   const coarse = matchMedia("(pointer: coarse)").matches;
   let w = 0, h = 0, dpr = 1, gap = 26;
   let xs = new Float32Array(0), ys = new Float32Array(0);
-  let raf = 0, running = false, last = 0, t = 0;
+  let raf = 0, running = false, last = 0, t = 0, lastActive = 0;
   const ptr = { x: -9999, y: -9999, tx: -9999, ty: -9999, s: 0, ts: 0 };
   const ripples = [];
   let base = [15, 16, 19], hot = [255, 91, 46], alpha = 0.13;
@@ -94,7 +94,9 @@ export function createField(canvas) {
 
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    if (now - last < 33) return;
+    // ~30 fps while the pointer is active or a ripple is running; ~8 fps once idle, to save battery.
+    const idle = now - lastActive > 3500 && !ripples.length && Math.abs(ptr.ts - ptr.s) < 0.01;
+    if (now - last < (idle ? 125 : 33)) return;
     const dt = Math.min(0.1, (now - last) / 1000 || 0.033);
     last = now;
     t += dt;
@@ -111,6 +113,7 @@ export function createField(canvas) {
   }
 
   function onMove(e) {
+    lastActive = performance.now();
     ptr.tx = e.clientX;
     ptr.ty = e.clientY;
     if (ptr.x < -9000) { ptr.x = ptr.tx; ptr.y = ptr.ty; }
@@ -118,6 +121,7 @@ export function createField(canvas) {
   }
   function onLeave() { ptr.ts = 0; }
   function onDown(e) {
+    lastActive = performance.now();
     if (!running || reduce.matches) return;
     if (ripples.length > 4) ripples.shift();
     ripples.push({ x: e.clientX, y: e.clientY, r: 0, life: 1 });

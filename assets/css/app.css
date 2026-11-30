@@ -396,7 +396,7 @@ input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display:
 .auth-veil { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(10, 11, 14, 0.62) 0%, rgba(10, 11, 14, 0.3) 45%, rgba(10, 11, 14, 0.05) 100%); }
 .auth-shell { position: relative; width: min(1240px, 100%); display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: clamp(28px, 6vw, 96px); align-items: center; }
 .auth-intro { color: #fff; max-width: 560px; }
-.auth-headline { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.6rem, 1.4rem + 4vw, 5rem); line-height: 0.98; letter-spacing: -0.045em; margin: 28px 0 18px; text-wrap: balance; }
+.auth-headline { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.4rem, min(1.4rem + 4vw, 10.5vh), 5rem); line-height: 0.98; letter-spacing: -0.045em; margin: 28px 0 18px; text-wrap: balance; }
 .auth-headline .accent { color: var(--accent-bright); }
 .auth-lede { font-size: var(--fs-md); line-height: 1.6; color: rgba(255, 255, 255, 0.86); margin: 0 0 24px; max-width: 46ch; }
 .auth-points { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
@@ -471,7 +471,7 @@ input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display:
 .avatar-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 3px; margin-left: 4px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--field); color: var(--muted); transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease); }
 .avatar-btn:hover, .avatar-btn[aria-expanded="true"] { border-color: var(--accent); background: var(--field-hover); }
 .avatar-btn img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
-.user-menu { position: absolute; right: max(clamp(12px, 2.4vw, 28px), calc((100vw - var(--maxw)) / 2)); top: calc(var(--nav-h) + 22px); width: 290px; border-radius: var(--r-lg); padding: 8px; display: grid; gap: 2px; transform-origin: top right; animation: pop var(--t-med) var(--ease-spring); }
+.user-menu { position: absolute; right: max(clamp(12px, 2.4vw, 28px), calc((100vw - var(--maxw)) / 2)); top: calc(var(--nav-h) + 22px); width: 290px; max-height: calc(100dvh - var(--nav-h) - 40px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: var(--r-lg); padding: 8px; display: grid; gap: 2px; transform-origin: top right; animation: pop var(--t-med) var(--ease-spring); }
 .user-menu-head { display: flex; gap: 12px; align-items: center; padding: 10px 10px 14px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
 .user-menu-head img { width: 48px; height: 48px; border-radius: 14px; object-fit: cover; }
 .user-menu-head strong { display: block; font-size: var(--fs-base); }
@@ -931,7 +931,7 @@ td.empty { display: table-cell; }
    between Sign in / Create account / Admin only grows or shrinks the card downward; nothing else moves. */
 @media (min-width: 1061px) {
   .auth { height: 100vh; height: 100dvh; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin;
-          place-items: start center; padding-top: max(24px, calc((100dvh - 560px) / 2)); padding-bottom: 96px; }
+          place-items: start center; padding-top: max(84px, calc((100dvh - 560px) / 2)); padding-bottom: 96px; }
   .auth-photo, .auth-veil { position: fixed; }
   .auth-theme, .auth-privacy { position: fixed; }
   .auth-shell { align-items: start; }
@@ -962,7 +962,7 @@ td.empty { display: table-cell; }
   .topnav-actions { margin-left: auto; }
   .primary-nav { order: 3; width: 100%; margin: 0; justify-content: space-between; }
   .primary-nav a { flex: 1; justify-content: center; padding: 8px 6px; }
-  .user-menu { top: 132px; }
+  .user-menu { top: 132px; max-height: calc(100dvh - 150px); }
   .auth-shell { grid-template-columns: 1fr; }
   .auth-intro { max-width: none; }
   .auth-headline { margin: 18px 0 10px; }
@@ -1038,3 +1038,11 @@ td.empty { display: table-cell; }
 :root.reduce-motion .sr { translate: none; scale: none; }
 :root.reduce-motion .cursor-lens, :root.reduce-motion .scroll-prog { display: none; }
 :root.reduce-motion .welcome-title .ch { opacity: 1; transform: none; }
+
+.remember-check { font-weight: 500; color: var(--ink-2); }
+/* Short laptop screens (e.g. 1366x768, or 1920x1080 at 125% zoom): smaller intro so nothing overlaps. */
+@media (min-width: 1061px) and (max-height: 820px) {
+  .auth-lede { font-size: 1rem; }
+  .auth-points { margin-top: 18px; gap: 10px; }
+  .auth-headline { margin: 18px 0 12px; }
+}

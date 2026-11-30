@@ -375,10 +375,31 @@ async function checkServer() {
 }
 
 /* ------------------------------------------------------------------ session */
-function saveSession() { store.set(SESSION_KEY, JSON.stringify({ token: state.token, mode: state.mode })); }
-function loadSession() { try { return JSON.parse(store.get(SESSION_KEY, "null")); } catch { return null; } }
+// By default a sign-in lasts for this browser tab only (sessionStorage), so a new tab or a restarted browser
+// asks to sign in again. "Keep me signed in" stores it for the device (localStorage) instead.
+const tabStore = {
+  get(k, d = null) { try { const v = sessionStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
+  set(k, v) { try { sessionStorage.setItem(k, v); } catch {} },
+  del(k) { try { sessionStorage.removeItem(k); } catch {} },
+};
+function saveSession(remember = state.remember) {
+  state.remember = !!remember;
+  const data = JSON.stringify({ token: state.token, mode: state.mode });
+  if (state.remember) { store.set(SESSION_KEY, data); tabStore.del(SESSION_KEY); }
+  else { tabStore.set(SESSION_KEY, data); store.del(SESSION_KEY); }
+}
+function loadSession() {
+  try {
+    const tab = JSON.parse(tabStore.get(SESSION_KEY, "null"));
+    if (tab) { state.remember = false; return tab; }
+    const kept = JSON.parse(store.get(SESSION_KEY, "null"));
+    if (kept) state.remember = true;
+    return kept;
+  } catch { return null; }
+}
 function clearSession() {
   store.del(SESSION_KEY);
+  tabStore.del(SESSION_KEY);
   store.del(ACCENT_KEY);
   document.documentElement.removeAttribute("data-accent");
   renderMenuAccents();
@@ -508,7 +529,7 @@ async function onLogin(e) {
     state.mode = "user";
     state.user = res.user;
     state.justRegistered = false;
-    saveSession();
+    saveSession(!!body.remember);
     form.reset();
     await enterWorkspace({ firstTime: false });
   } catch (err) {
@@ -624,6 +645,7 @@ async function onReset(e) {
 
 async function logout() {
   try { await api("/api/auth/logout", { method: "POST", quiet401: true }); } catch {}
+  backGuardArmed = false;
   clearSession();
   showAuth();
   setAuthMode("login");
@@ -683,7 +705,25 @@ async function welcomeSequence({ firstTime, load }) {
   wrap.hidden = true;
 }
 
+/* Browser Back: the first history entry of a signed-in visit is marked; going back onto it would leave the app,
+   so ask first and sign out if confirmed. Back between dashboard views keeps working as normal. */
+let backGuardArmed = false;
+function armBackGuard() {
+  if (backGuardArmed) return;
+  backGuardArmed = true;
+  history.replaceState({ tdBase: true }, "", location.href);
+  history.pushState({ tdGuard: true }, "", location.href);
+}
+window.addEventListener("popstate", async (e) => {
+  if (!backGuardArmed || !e.state?.tdBase) return;
+  if (!state.token) { backGuardArmed = false; return; }
+  history.pushState({ tdGuard: true }, "", location.href);   // stay put while we ask
+  const ok = await confirmDialog({ title: "Sign out of TradeDesk?", body: "Going back will sign you out. Your data stays saved.", ok: "Sign out" });
+  if (ok) { backGuardArmed = false; await logout(); }
+});
+
 async function enterWorkspace({ firstTime }) {
+  armBackGuard();
   showApp();
   renderUserChrome();
   navigateFromHash(true);
@@ -702,6 +742,7 @@ async function enterWorkspace({ firstTime }) {
 }
 
 async function enterAdmin() {
+  armBackGuard();
   showAdmin();
   try {
     await welcomeSequence({ firstTime: false, load: async (step) => { step(0); await loadAdmin(); step(1); step(2); } });
@@ -888,7 +929,8 @@ async function refreshData({ onStep, silent = false } = {}) {
   const btn = $("#btnRefresh");
   if (!silent) { btn.classList.add("is-spinning"); $("#main").classList.add("is-busy"); }
   try {
-    const data = await api("/api/dashboard");
+    // The chart library (~200 KB) loads only once someone is signed in, in parallel with their data.
+    const [data] = await Promise.all([api("/api/dashboard"), ensureChartLib()]);
     onStep?.(0);
     state.user = { ...state.user, ...data.user, is_admin: state.user?.is_admin ?? data.user?.is_admin };
     state.summary = data.summary || {};
@@ -1302,6 +1344,20 @@ async function reloadTransactions() {
 /* ------------------------------------------------------------------ charts */
 function chartTheme() {
   return { tick: cssVar("--muted"), grid: cssVar("--line"), ink: cssVar("--ink"), tooltipBg: cssVar("--tooltip"), tooltipInk: cssVar("--bg") };
+}
+let chartLibPromise = null;
+function ensureChartLib() {
+  if (window.Chart) return Promise.resolve();
+  if (!chartLibPromise) {
+    chartLibPromise = new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = "assets/vendor/chart-4.4.4.umd.min.js";
+      s.onload = () => { setupChartDefaults(); resolve(); };
+      s.onerror = () => { chartLibPromise = null; resolve(); };   // charts are skipped, the rest still works
+      document.head.append(s);
+    });
+  }
+  return chartLibPromise;
 }
 function setupChartDefaults() {
   if (!window.Chart) return;

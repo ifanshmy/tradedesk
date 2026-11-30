@@ -33,7 +33,6 @@
     })();
   </script>
   <script src="config.js"></script>
-  <script defer src="assets/vendor/chart-4.4.4.umd.min.js"></script>
   <script type="module" src="assets/js/app.js"></script>
 </head>
 <body>
@@ -155,6 +154,10 @@
               <button type="button" class="pw-eye" data-toggle-pw="loginPassword" aria-label="Show password"><svg class="ico"><use href="#i-eye"/></svg></button>
             </div>
           </div>
+          <label class="check remember-check" for="loginRemember">
+            <input type="checkbox" id="loginRemember" name="remember" />
+            <span>Keep me signed in on this device</span>
+          </label>
           <p class="form-error" role="alert" hidden></p>
           <button type="submit" class="btn btn--primary btn--lg btn--block">Sign in</button>
         </form>
