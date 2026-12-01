@@ -790,7 +790,7 @@ function navigateFromHash(initial = false) {
 
 function switchView(view, { initial = false } = {}) {
   state.view = view;
-  $$("#primaryNav a").forEach((a) => {
+  $$("#primaryNav a, #appBar a[data-view]").forEach((a) => {
     if (a.dataset.view === view) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
@@ -2196,7 +2196,9 @@ function renderAdminFeedback() {
 /* ------------------------------------------------------------------ tour */
 const TOUR_STEPS = [
   { title: "Welcome to TradeDesk", body: "A quick 60-second tour of your new trading journal. Use the arrow keys or the buttons below, and press Esc to skip any time." },
-  { target: "#primaryNav", title: "Everything lives up top", body: "Switch between Overview, Performance, Statements and Journal from this bar. It stays with you as you scroll." },
+  matchMedia("(max-width: 1060px)").matches
+    ? { target: "#appBar", title: "Everything is one tap away", body: "Switch between Home, Growth, Statements and Journal from this bar. The orange + uploads a statement." }
+    : { target: "#primaryNav", title: "Everything lives up top", body: "Switch between Overview, Performance, Statements and Journal from this bar. It stays with you as you scroll." },
   { target: "#tourNav", before: () => go("overview"), title: "Your net asset value", body: "Your total NAV across every account, converted to your base currency, with net return against the capital you’ve put in." },
   { target: "#kpiGrid", title: "The numbers that matter", body: "Net return, realised profit with dividends, win rate and cash reserve, all updated automatically from your statements and journal." },
   { target: "#tourAccounts", title: "One card per broker", body: "Each brokerage account gets its own card with balance, trend and quick actions. Add as many as you trade with." },
@@ -2635,3 +2637,6 @@ async function boot() {
 }
 
 boot();
+
+// Installable app: offline shell (https only, so local dev never caches stale files).
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});

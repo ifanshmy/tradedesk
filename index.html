@@ -339,6 +339,15 @@
       </div>
     </header>
 
+    <!-- Phone: floating bottom bar. Tablet: side rail. Hidden on desktop (top nav is used there). -->
+    <nav class="app-bar" id="appBar" aria-label="Main">
+      <a href="#/overview" data-view="overview"><span class="ab-ico"><svg class="ico"><use href="#i-overview"/></svg></span><span>Home</span></a>
+      <a href="#/performance" data-view="performance"><span class="ab-ico"><svg class="ico"><use href="#i-trend"/></svg></span><span>Growth</span></a>
+      <a href="#/statements" class="app-bar-fab" aria-label="Upload a statement"><svg class="ico"><use href="#i-plus"/></svg></a>
+      <a href="#/statements" data-view="statements"><span class="ab-ico"><svg class="ico"><use href="#i-file"/></svg></span><span>Statements</span></a>
+      <a href="#/journal" data-view="journal"><span class="ab-ico"><svg class="ico"><use href="#i-book"/></svg></span><span>Journal</span></a>
+    </nav>
+
     <main id="main" class="page" tabindex="-1">
       <!-- ============================ OVERVIEW ============================ -->
       <section class="view" id="view-overview" data-title="Overview">
