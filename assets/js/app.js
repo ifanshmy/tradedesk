@@ -9,6 +9,9 @@ import { createTour } from "./tour.js";
 import { initCursor, isCursorEnabled, setCursorEnabled } from "./cursor.js";
 import { isReducedMotion, userReducedMotion, setReducedMotion } from "./motion.js";
 
+// Inside the Android app (set before first paint in index.html): own theme, no background effects.
+const IS_APP = document.documentElement.classList.contains("is-app");
+
 /* ------------------------------------------------------------------ utils */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -278,7 +281,7 @@ function currentAccent() { return document.documentElement.getAttribute("data-ac
 /** Apply a colour theme to the whole app. `save` also stores it on the account. */
 function applyAccent(id, { save = false, remember = true } = {}) {
   const a = accentById(id);
-  document.documentElement.setAttribute("data-accent", a.id);
+  if (!IS_APP) document.documentElement.setAttribute("data-accent", a.id);
   if (remember) store.set(ACCENT_KEY, a.id);
   bgField?.refreshColors();
   renderMenuAccents();
@@ -2219,7 +2222,7 @@ function maybeStartTour() {
   if (!isNew) return;
   setTimeout(async () => {
     // New users choose their colour first (unless they already have one), then get the tour.
-    if (!state.settings?.accent) await openAccentPicker();
+    if (!state.settings?.accent && !IS_APP) await openAccentPicker();
     tour.start();
   }, reduceMotion() ? 100 : 700);
 }
@@ -2593,7 +2596,7 @@ async function boot() {
   $$("[data-version]").forEach((el) => (el.textContent = `v${APP_VERSION}`));
   $("#year").textContent = new Date().getFullYear();
   setupChartDefaults();
-  bgField = createField($("#fieldBg"));
+  if (!IS_APP) bgField = createField($("#fieldBg"));
   tour = createTour({
     steps: TOUR_STEPS,
     onFinish: () => { if (state.user?.id) store.set(`td_tour_done:${state.user.id}`, "1"); },
@@ -2603,8 +2606,8 @@ async function boot() {
   bindEvents();
   initTooltips();
   initScrollFx();
-  initCursor();
-  $$("[data-itext]").forEach(interactive);
+  if (!IS_APP) initCursor();
+  if (!IS_APP) $$("[data-itext]").forEach(interactive);
   renderMenuAccents();
   updateGreeting();
   setInterval(updateGreeting, 15000);

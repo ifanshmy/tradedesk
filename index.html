@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-CRjhOS1tePDA6orO6JcBXfHXQwbNiYG9Zjyx4kWUuac='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.onrender.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-a8QPCMayHHpnU5Ls14GDzdKX9XBxl+iibq9RKCrNokA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.onrender.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>TradeDesk · Trading Journal</title>
@@ -27,8 +27,18 @@
         var dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
         if (localStorage.getItem("td_motion_v1") === "reduce") document.documentElement.classList.add("reduce-motion");
+        /* Android app (or installed web app): its own minimal look, no pinch zoom. */
+        var app = /[?&]app=android/.test(location.search) || sessionStorage.getItem("td_app") === "1" || matchMedia("(display-mode: standalone)").matches;
+        if (app) {
+          sessionStorage.setItem("td_app", "1");
+          document.documentElement.classList.add("is-app");
+          var vp = document.querySelector('meta[name="viewport"]');
+          if (vp) vp.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover");
+          var tc = document.querySelector('meta[name="theme-color"]');
+          if (tc) tc.setAttribute("content", dark ? "#0b0c0e" : "#f5f6f8");
+        }
         var accent = localStorage.getItem("td_accent_v1");
-        if (accent) document.documentElement.setAttribute("data-accent", accent);
+        if (accent && !app) document.documentElement.setAttribute("data-accent", accent);
       } catch (e) {}
     })();
   </script>
