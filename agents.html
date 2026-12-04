@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>TradeDesk · Agents Console</title>
+  <meta name="description" content="Private monitoring console and PA chat for automated Shariah trading bots (US, HK, Bursa Malaysia)." />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png" />
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
+  <link rel="stylesheet" href="assets/css/fonts.css" />
+  <link rel="stylesheet" href="assets/css/app.css" />
+  <link rel="stylesheet" href="assets/css/agents.css" />
+  <script defer src="assets/vendor/chart-4.4.4.umd.min.js"></script>
+  <script type="module" src="assets/js/agents.js"></script>
+</head>
+<body class="agents-body">
+  <div class="wash" aria-hidden="true"><span class="wash-a"></span><span class="wash-b"></span><span class="wash-c"></span></div>
+
+  <!-- Top Navigation -->
+  <header class="ag-nav glass">
+    <div class="ag-nav-inner">
+      <div class="ag-brand">
+        <img src="assets/img/logo-192.png" alt="TradeDesk" width="32" height="32" class="brand-mark" />
+        <span class="brand-word">Trade<em>Desk</em></span>
+        <span class="ag-badge">Agents Console</span>
+      </div>
+
+      <div class="ag-market-pills" role="tablist" aria-label="Market Filter">
+        <button type="button" class="ag-pill active" data-market="ALL">All Markets</button>
+        <button type="button" class="ag-pill" data-market="US">🇺🇸 US</button>
+        <button type="button" class="ag-pill" data-market="HK">🇭🇰 HK</button>
+        <button type="button" class="ag-pill" data-market="MY">🇲🇾 Bursa</button>
+      </div>
+
+      <div class="ag-actions">
+        <span class="ag-sync-meta" id="lastSyncMeta">Demo Snapshot</span>
+        <button type="button" class="ag-icon-btn" id="btnHideBalances" title="Hide / show balances" aria-label="Hide balances">👁</button>
+        <button type="button" class="ag-icon-btn" id="btnThemeToggle" title="Toggle light / dark theme" aria-label="Toggle theme">◐</button>
+        <button type="button" class="ag-btn ag-btn--ghost" id="btnSyncNow">Sync</button>
+        <label class="ag-btn ag-btn--ghost ag-file-label" title="Load bot_snapshot.json locally">
+          Load JSON
+          <input type="file" id="jsonFileInput" accept=".json,application/json" hidden />
+        </label>
+        <button type="button" class="ag-btn ag-btn--ghost" id="btnSettings">Settings</button>
+        <button type="button" class="ag-btn ag-btn--primary" id="btnToggleChat">PA Chat</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="ag-layout" id="agLayout">
+    <main class="ag-main" id="dropZone">
+      <!-- Health & Bot Status Strip -->
+      <section class="ag-health-strip glass" id="healthStrip" aria-label="System Health">
+        <!-- Populated by agents.js -->
+      </section>
+
+      <!-- Executive KPI Row -->
+      <section class="ag-kpi-grid" id="kpiGrid" aria-label="Key Metrics">
+        <!-- Populated by agents.js -->
+      </section>
+
+      <!-- Chart + Market Breakdown -->
+      <section class="ag-grid-2">
+        <article class="ag-card glass">
+          <div class="ag-card-head">
+            <div>
+              <h2>Cumulative Net P&amp;L Curve</h2>
+              <p class="ag-sub">Closed fills after estimated fees &amp; slippage</p>
+            </div>
+            <span class="ag-tag" id="chartCurrencyTag">USD / HKD / MYR</span>
+          </div>
+          <div class="ag-chart-wrap">
+            <canvas id="equityChart"></canvas>
+          </div>
+        </article>
+
+        <article class="ag-card glass">
+          <div class="ag-card-head">
+            <div>
+              <h2>Drawdown &amp; Market Health</h2>
+              <p class="ag-sub">Kill-switch guardrails &amp; open slot allocation</p>
+            </div>
+          </div>
+          <div class="ag-market-health-list" id="marketHealthList"></div>
+        </article>
+      </section>
+
+      <!-- Open Positions -->
+      <section class="ag-card glass">
+        <div class="ag-card-head">
+          <div>
+            <h2>Open Positions</h2>
+            <p class="ag-sub">Active paper / live positions tracked by trading_org</p>
+          </div>
+          <span class="ag-tag" id="openPosCount">0 open</span>
+        </div>
+        <div class="ag-table-wrap">
+          <table class="ag-table">
+            <thead>
+              <tr>
+                <th>Ticker</th>
+                <th>Market</th>
+                <th>Strategy</th>
+                <th class="num">Qty</th>
+                <th class="num">Entry</th>
+                <th class="num">Last</th>
+                <th class="num">Unrealized</th>
+                <th class="num">Stop Loss</th>
+                <th class="num">Target</th>
+                <th class="num">Days</th>
+              </tr>
+            </thead>
+            <tbody id="openPositionsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Bursa Malaysia Shariah Screener -->
+      <section class="ag-card glass">
+        <div class="ag-card-head">
+          <div>
+            <h2>🇲🇾 Tomorrow's Bursa Shariah Screener</h2>
+            <p class="ag-sub">Daily 17:25 SC Shariah candidates with buy-above trigger, cut loss, TP1/TP2 &amp; board lots</p>
+          </div>
+          <span class="ag-tag" id="bursaDateTag">—</span>
+        </div>
+        <div class="ag-bursa-grid" id="bursaGrid"></div>
+      </section>
+
+      <!-- Closed Trades & AI Veto Audit -->
+      <section class="ag-card glass">
+        <div class="ag-card-head">
+          <div class="ag-tabs" role="tablist">
+            <button type="button" class="ag-tab active" data-log-tab="closed">Closed Trades</button>
+            <button type="button" class="ag-tab" data-log-tab="veto">AI Veto &amp; Agent Audit</button>
+          </div>
+          <span class="ag-tag" id="logCountTag">0 records</span>
+        </div>
+        <div class="ag-table-wrap" id="closedTradesWrap">
+          <table class="ag-table">
+            <thead>
+              <tr>
+                <th>Exit Date</th>
+                <th>Ticker</th>
+                <th>Market</th>
+                <th>Setup</th>
+                <th class="num">Entry</th>
+                <th class="num">Exit</th>
+                <th class="num">Net P&amp;L</th>
+                <th class="num">R-Mult</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody id="closedTradesBody"></tbody>
+          </table>
+        </div>
+        <div class="ag-table-wrap" id="vetoLogWrap" hidden>
+          <table class="ag-table">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Ticker</th>
+                <th>Market</th>
+                <th>Verdict</th>
+                <th class="num">Conf</th>
+                <th>Agent Rationale</th>
+              </tr>
+            </thead>
+            <tbody id="vetoLogBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- PA Agent Chatbox Drawer -->
+    <aside class="ag-chat glass glass--strong" id="paChatDrawer" aria-label="PA Agent Chatbox">
+      <div class="ag-chat-head">
+        <div>
+          <h3>PA Agent Chat</h3>
+          <p class="ag-sub" id="chatStatusSub">Grounded in loaded bot snapshot</p>
+        </div>
+        <button type="button" class="ag-icon-btn" id="btnCloseChat" aria-label="Close chat">✕</button>
+      </div>
+
+      <div class="ag-persona-bar" role="tablist" aria-label="Select PA Persona">
+        <button type="button" class="ag-persona active" data-persona="bursa">Bursa PA</button>
+        <button type="button" class="ag-persona" data-persona="auditor">Auditor PA</button>
+        <button type="button" class="ag-persona" data-persona="lab">Strategy PA</button>
+      </div>
+
+      <div class="ag-chat-messages" id="chatMessages" aria-live="polite"></div>
+
+      <div class="ag-quick-prompts" id="quickPrompts">
+        <button type="button" class="ag-chip" data-prompt="Brief me on tomorrow's top Bursa Shariah picks with entry, TP, SL, and risks.">Tomorrow's Bursa brief</button>
+        <button type="button" class="ag-chip" data-prompt="Audit my open positions and tell me which one is closest to its stop loss.">Check open risk</button>
+        <button type="button" class="ag-chip" data-prompt="Compare US vs HK performance and summarize what is working best.">US vs HK review</button>
+      </div>
+
+      <form class="ag-chat-form" id="chatForm">
+        <input
+          type="text"
+          id="chatInput"
+          placeholder="Ask your PA anything about your bot data…"
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="ag-btn ag-btn--primary" id="chatSendBtn">Send</button>
+      </form>
+    </aside>
+  </div>
+
+  <!-- Settings Modal (Private Gist + Browser-Local Gemini Key) -->
+  <div class="ag-modal-backdrop" id="settingsModal" hidden>
+    <div class="ag-modal glass glass--strong" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="ag-card-head">
+        <div>
+          <h3 id="settingsTitle">Private Sync &amp; PA Settings</h3>
+          <p class="ag-sub">Saved only in this browser's localStorage — never uploaded to GitHub.</p>
+        </div>
+        <button type="button" class="ag-icon-btn" id="btnCloseSettings" aria-label="Close">✕</button>
+      </div>
+
+      <form id="settingsForm" class="ag-settings-form">
+        <label class="ag-field">
+          <span>Private GitHub Gist ID (for auto-sync from remote laptop)</span>
+          <input type="text" id="inputGistId" placeholder="e.g., a1b2c3d4e5f6..." />
+        </label>
+        <label class="ag-field">
+          <span>GitHub Fine-Grained Token (gist read-only scope)</span>
+          <input type="password" id="inputGithubToken" placeholder="github_pat_... or ghp_..." />
+        </label>
+        <label class="ag-field">
+          <span>Gemini API Key (optional — enables live AI chat in PA Chatbox)</span>
+          <input type="password" id="inputGeminiKey" placeholder="AIza..." />
+        </label>
+        <label class="ag-field">
+          <span>Gemini Model</span>
+          <input type="text" id="inputGeminiModel" value="gemini-2.5-flash" />
+        </label>
+
+        <div class="ag-modal-footer">
+          <button type="button" class="ag-btn ag-btn--ghost" id="btnLoadDemo">Load Demo Data</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="ag-btn ag-btn--ghost" id="btnClearKeys">Clear Keys</button>
+            <button type="submit" class="ag-btn ag-btn--primary">Save &amp; Sync</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
